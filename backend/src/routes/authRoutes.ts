@@ -8,7 +8,8 @@ import {
     refreshAccessToken,
     logoutUser,
     getMyDetails,
-    getAllCustomerUsers
+    getAllCustomerUsers,
+    getAllTechnicians
 } from "../controllers/authController.js";
 
 import {
@@ -23,6 +24,9 @@ router.get("/me", protect, getMyDetails);
 
 // Get All Customer User Accounts - Admin Only
 router.get("/users", protect, adminOnly, getAllCustomerUsers);
+
+// Get All Technician Accounts - Admin Only
+router.get("/technicians", protect, adminOnly, getAllTechnicians);
 
 // Register User - Public
 router.post("/register", registerUser);

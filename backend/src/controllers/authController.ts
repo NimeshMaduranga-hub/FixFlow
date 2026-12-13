@@ -23,7 +23,12 @@ const generateRefreshToken = (userId: string) => {
     );
 };
 
-// Register User (Public Registration - User Role Only)
+
+// ==========================================
+// REGISTER USER (PUBLIC)
+// User Role Only
+// ==========================================
+
 export const registerUser = async (req: Request, res: Response) => {
     try {
         const { name, email, password } = req.body;
@@ -95,7 +100,11 @@ export const registerUser = async (req: Request, res: Response) => {
 };
 
 
-// Create Technician Account (Admin Only)
+// ==========================================
+// CREATE TECHNICIAN ACCOUNT
+// ADMIN ONLY
+// ==========================================
+
 export const createTechnician = async (
     req: AuthRequest,
     res: Response
@@ -170,7 +179,10 @@ export const createTechnician = async (
 };
 
 
-// Login User
+// ==========================================
+// LOGIN USER
+// ==========================================
+
 export const loginUser = async (req: Request, res: Response) => {
     try {
         const { email, password } = req.body;
@@ -241,7 +253,10 @@ export const loginUser = async (req: Request, res: Response) => {
 };
 
 
-// Refresh Access Token
+// ==========================================
+// REFRESH ACCESS TOKEN
+// ==========================================
+
 export const refreshAccessToken = async (
     req: Request,
     res: Response
@@ -292,7 +307,10 @@ export const refreshAccessToken = async (
 };
 
 
-// Logout User
+// ==========================================
+// LOGOUT USER
+// ==========================================
+
 export const logoutUser = async (req: Request, res: Response) => {
     try {
         const { refresh_token } = req.body;
@@ -332,7 +350,10 @@ export const logoutUser = async (req: Request, res: Response) => {
 };
 
 
-// Get Logged-in User Details
+// ==========================================
+// GET LOGGED-IN USER DETAILS
+// ==========================================
+
 export const getMyDetails = async (
     req: AuthRequest,
     res: Response
@@ -373,13 +394,19 @@ export const getMyDetails = async (
 };
 
 
-// Get All Customer User Accounts (Admin Only)
+// ==========================================
+// GET ALL CUSTOMER USER ACCOUNTS
+// ADMIN ONLY
+// ==========================================
+
 export const getAllCustomerUsers = async (
     req: AuthRequest,
     res: Response
 ) => {
     try {
-        const users = await User.find({ role: "User" })
+        const users = await User.find({
+            role: "User"
+        })
             .select("_id name email")
             .sort({ name: 1 });
 
@@ -391,6 +418,42 @@ export const getAllCustomerUsers = async (
                 name: user.name,
                 email: user.email,
                 role: "User"
+            }))
+        });
+
+    } catch (error: any) {
+        return res.status(500).json({
+            success: false,
+            message: error.message
+        });
+    }
+};
+
+
+// ==========================================
+// GET ALL TECHNICIAN ACCOUNTS
+// ADMIN ONLY
+// ==========================================
+
+export const getAllTechnicians = async (
+    req: AuthRequest,
+    res: Response
+) => {
+    try {
+        const technicians = await User.find({
+            role: "Technician"
+        })
+            .select("_id name email")
+            .sort({ name: 1 });
+
+        return res.status(200).json({
+            success: true,
+            count: technicians.length,
+            data: technicians.map((technician) => ({
+                id: technician._id.toString(),
+                name: technician.name,
+                email: technician.email,
+                role: "Technician"
             }))
         });
 

@@ -5,7 +5,8 @@ export type RepairStatus =
     | "Pending"
     | "In Progress"
     | "Completed"
-    | "Unable to Repair";
+    | "Unable to Repair"
+    | "Finished";
 
 export interface IRepairJob extends Document {
     customer: mongoose.Types.ObjectId;
@@ -17,18 +18,24 @@ export interface IRepairJob extends Document {
     // Existing technician name (backward compatibility)
     technician: string;
 
-    // New technician account reference
-    technicianId?: mongoose.Types.ObjectId;
+    // Technician account reference
+    technicianId?: mongoose.Types.ObjectId | null;
 
     status: RepairStatus;
 
     estimatedCost: number;
 
-    // Reason or details about the repair result
+    // Repair result or unable-to-repair reason
     resolutionNote?: string;
 
-    // Date when the repair was completed or marked unable
-    completedAt?: Date;
+    // Date when technician completed the repair
+    completedAt?: Date | null;
+
+    // Date when Admin handed over the device
+    finishedAt?: Date | null;
+
+    // Admin who handed over the device
+    finishedBy?: mongoose.Types.ObjectId | null;
 }
 
 const repairJobSchema = new Schema<IRepairJob>(
@@ -57,14 +64,14 @@ const repairJobSchema = new Schema<IRepairJob>(
             trim: true
         },
 
-        // Keep old technician name field
+        // Keep existing technician name field
         technician: {
             type: String,
             required: true,
             trim: true
         },
 
-        // Connect repair job with a real Technician account
+        // Connect job with a Technician account
         technicianId: {
             type: Schema.Types.ObjectId,
             ref: "User",
@@ -78,7 +85,8 @@ const repairJobSchema = new Schema<IRepairJob>(
                 "Pending",
                 "In Progress",
                 "Completed",
-                "Unable to Repair"
+                "Unable to Repair",
+                "Finished"
             ],
             default: "Pending"
         },
@@ -97,6 +105,17 @@ const repairJobSchema = new Schema<IRepairJob>(
 
         completedAt: {
             type: Date,
+            default: null
+        },
+
+        finishedAt: {
+            type: Date,
+            default: null
+        },
+
+        finishedBy: {
+            type: Schema.Types.ObjectId,
+            ref: "User",
             default: null
         }
     },
