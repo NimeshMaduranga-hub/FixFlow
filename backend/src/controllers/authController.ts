@@ -23,7 +23,7 @@ const generateRefreshToken = (userId: string) => {
     );
 };
 
-// Register User
+// Register User (Public Registration - User Role Only)
 export const registerUser = async (req: Request, res: Response) => {
     try {
         const { name, email, password } = req.body;
@@ -35,7 +35,29 @@ export const registerUser = async (req: Request, res: Response) => {
             });
         }
 
-        const existingUser = await User.findOne({ email });
+        if (
+            typeof name !== "string" ||
+            typeof email !== "string" ||
+            typeof password !== "string"
+        ) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid input data"
+            });
+        }
+
+        if (password.length < 6) {
+            return res.status(400).json({
+                success: false,
+                message: "Password must contain at least 6 characters"
+            });
+        }
+
+        const normalizedEmail = email.trim().toLowerCase();
+
+        const existingUser = await User.findOne({
+            email: normalizedEmail
+        });
 
         if (existingUser) {
             return res.status(409).json({
@@ -47,16 +69,17 @@ export const registerUser = async (req: Request, res: Response) => {
         const hashedPassword = await bcrypt.hash(password, 10);
 
         const user = await User.create({
-            name,
-            email,
-            password: hashedPassword
+            name: name.trim(),
+            email: normalizedEmail,
+            password: hashedPassword,
+            role: "User"
         });
 
         return res.status(201).json({
             success: true,
             message: "User registered successfully",
             data: {
-                id: user._id,
+                id: user._id.toString(),
                 name: user.name,
                 email: user.email,
                 role: user.role
@@ -71,6 +94,82 @@ export const registerUser = async (req: Request, res: Response) => {
     }
 };
 
+
+// Create Technician Account (Admin Only)
+export const createTechnician = async (
+    req: AuthRequest,
+    res: Response
+) => {
+    try {
+        const { name, email, password } = req.body;
+
+        if (!name || !email || !password) {
+            return res.status(400).json({
+                success: false,
+                message: "Please provide name, email and password"
+            });
+        }
+
+        if (
+            typeof name !== "string" ||
+            typeof email !== "string" ||
+            typeof password !== "string"
+        ) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid input data"
+            });
+        }
+
+        if (password.length < 6) {
+            return res.status(400).json({
+                success: false,
+                message: "Password must contain at least 6 characters"
+            });
+        }
+
+        const normalizedEmail = email.trim().toLowerCase();
+
+        const existingUser = await User.findOne({
+            email: normalizedEmail
+        });
+
+        if (existingUser) {
+            return res.status(409).json({
+                success: false,
+                message: "Email already exists"
+            });
+        }
+
+        const hashedPassword = await bcrypt.hash(password, 10);
+
+        const technician = await User.create({
+            name: name.trim(),
+            email: normalizedEmail,
+            password: hashedPassword,
+            role: "Technician"
+        });
+
+        return res.status(201).json({
+            success: true,
+            message: "Technician account created successfully",
+            data: {
+                id: technician._id.toString(),
+                name: technician.name,
+                email: technician.email,
+                role: technician.role
+            }
+        });
+
+    } catch (error: any) {
+        return res.status(500).json({
+            success: false,
+            message: error.message
+        });
+    }
+};
+
+
 // Login User
 export const loginUser = async (req: Request, res: Response) => {
     try {
@@ -83,7 +182,9 @@ export const loginUser = async (req: Request, res: Response) => {
             });
         }
 
-        const user = await User.findOne({ email });
+        const user = await User.findOne({
+            email: String(email).trim().toLowerCase()
+        });
 
         if (!user) {
             return res.status(401).json({
@@ -121,7 +222,7 @@ export const loginUser = async (req: Request, res: Response) => {
             message: "Login successful",
             data: {
                 user: {
-                    id: user._id,
+                    id: user._id.toString(),
                     name: user.name,
                     email: user.email,
                     role: user.role
@@ -141,7 +242,10 @@ export const loginUser = async (req: Request, res: Response) => {
 
 
 // Refresh Access Token
-export const refreshAccessToken = async (req: Request, res: Response) => {
+export const refreshAccessToken = async (
+    req: Request,
+    res: Response
+) => {
     try {
         const { refresh_token } = req.body;
 
@@ -187,6 +291,7 @@ export const refreshAccessToken = async (req: Request, res: Response) => {
     }
 };
 
+
 // Logout User
 export const logoutUser = async (req: Request, res: Response) => {
     try {
@@ -210,7 +315,7 @@ export const logoutUser = async (req: Request, res: Response) => {
             });
         }
 
-        user.refreshToken = undefined;
+        user.refreshToken = null;
         await user.save();
 
         return res.status(200).json({
@@ -225,6 +330,8 @@ export const logoutUser = async (req: Request, res: Response) => {
         });
     }
 };
+
+
 // Get Logged-in User Details
 export const getMyDetails = async (
     req: AuthRequest,
@@ -255,6 +362,36 @@ export const getMyDetails = async (
                 email: user.email,
                 role: user.role
             }
+        });
+
+    } catch (error: any) {
+        return res.status(500).json({
+            success: false,
+            message: error.message
+        });
+    }
+};
+
+
+// Get All Customer User Accounts (Admin Only)
+export const getAllCustomerUsers = async (
+    req: AuthRequest,
+    res: Response
+) => {
+    try {
+        const users = await User.find({ role: "User" })
+            .select("_id name email")
+            .sort({ name: 1 });
+
+        return res.status(200).json({
+            success: true,
+            count: users.length,
+            data: users.map((user) => ({
+                id: user._id.toString(),
+                name: user.name,
+                email: user.email,
+                role: "User"
+            }))
         });
 
     } catch (error: any) {

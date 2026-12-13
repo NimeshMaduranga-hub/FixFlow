@@ -2,6 +2,7 @@
 import mongoose, { Document, Schema } from "mongoose";
 
 export interface ICustomer extends Document {
+    userId?: mongoose.Types.ObjectId;
     name: string;
     phone: string;
     email: string;
@@ -10,6 +11,11 @@ export interface ICustomer extends Document {
 
 const customerSchema = new Schema<ICustomer>(
     {
+        userId: {
+            type: Schema.Types.ObjectId,
+            ref: "User",
+            default: null
+        },
         name: {
             type: String,
             required: true,
@@ -23,7 +29,6 @@ const customerSchema = new Schema<ICustomer>(
         email: {
             type: String,
             required: true,
-            unique: true,
             lowercase: true,
             trim: true
         },
